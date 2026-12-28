@@ -25,14 +25,8 @@ if (isProduction && (!process.env.AUTH_CODE_SECRET || process.env.AUTH_CODE_SECR
   throw new Error("AUTH_CODE_SECRET must be set to at least 32 characters in production.");
 }
 
-if (isProduction && [
-  process.env.SMTP_HOST,
-  process.env.SMTP_PORT,
-  process.env.SMTP_USER,
-  process.env.SMTP_PASSWORD,
-  process.env.SMTP_FROM,
-].some((value) => !value)) {
-  throw new Error("SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, and SMTP_FROM are required in production.");
+if (isProduction && (!(process.env.RESEND_API_KEY || process.env.RESEND) || !process.env.RESEND_FROM)) {
+  throw new Error("RESEND_API_KEY and RESEND_FROM are required in production.");
 }
 
 export const config = {

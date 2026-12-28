@@ -10,11 +10,9 @@ process.env.DB_PATH = join(testDirectory, "test.sqlite");
 process.env.AUTH_CODE_SECRET = "test-auth-code-secret-with-more-than-thirty-two-characters";
 process.env.NODE_ENV = "test";
 process.env.APP_ORIGIN = "http://localhost:5173";
-delete process.env.SMTP_HOST;
-delete process.env.SMTP_PORT;
-delete process.env.SMTP_USER;
-delete process.env.SMTP_PASSWORD;
-delete process.env.SMTP_FROM;
+delete process.env.RESEND_API_KEY;
+delete process.env.RESEND;
+delete process.env.RESEND_FROM;
 
 const [{ default: app }, { default: db }, { config }, { createSession }] = await Promise.all([
   import("./app.js"),

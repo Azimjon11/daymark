@@ -113,7 +113,7 @@ router.post("/code", async (request, response, next) => {
     ]).has(error.code);
     return response.status(503).json({
       error: connectionFailure
-        ? "The email server is unreachable from this machine. Check the network or SMTP provider settings."
+        ? "The email provider is unreachable from this machine. Check the network or email provider settings."
         : "Could not send your sign-in email. Check the backend logs and try again.",
     });
   }

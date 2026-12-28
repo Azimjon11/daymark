@@ -1,4 +1,4 @@
-# Daymark
+# daymark
 
 Daymark is a habit tracker with an Express API and a React frontend. The Render setup in `render.yaml` builds and serves both from one web service.
 

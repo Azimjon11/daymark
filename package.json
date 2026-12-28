@@ -3,20 +3,26 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.20.0 <23"
+  },
   "scripts": {
     "dev": "vite",
-    "dev:backend":"node --watch --env-file=.env --experimental-strip-types --experimental-sqlite ./src/backend/server.js",
+    "dev:backend": "node --watch --env-file-if-exists=.env --experimental-sqlite ./src/backend/server.js",
+    "start:backend": "node --env-file-if-exists=.env --experimental-sqlite ./src/backend/server.js",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:backend": "node --experimental-sqlite --test"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "dayjs": "^1.11.13",
     "express": "^5.3.0",
-    "jsonwebtoken": "^9.0.3",
+    "helmet": "^8.1.0",
+    "nodemailer": "^11.4.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

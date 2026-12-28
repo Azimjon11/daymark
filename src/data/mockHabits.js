@@ -47,7 +47,7 @@ export const mockHabits = [
       [daysAgo(3)]: 2.5,
       [daysAgo(2)]: 0,
       [daysAgo(1)]: 4.1,
-      [daysAgo(0)]: 0,
+        [daysAgo(0)]: 0,
     },
   },
   {

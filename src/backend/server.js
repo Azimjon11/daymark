@@ -1,21 +1,20 @@
-// birinchi ish - express ni tortish, port ni env dan olish, listen() funcction yordamida serverni ishga turshirish, 
-// package.json faylida dev command uchun server.js ni ishga tushurishni aytish 
-import express from 'express'
-import path, {dirname} from 'path'
-import { fileURLToPath } from 'url'
-const app = express()
+import db from "./db.js";
+import { config } from "./config.js";
+import app from "./app.js";
 
-const PORT = process.env.PORT || 5003
-app.use(express.json())
-// get the file from module
-const __filename = fileURLToPath(import.meta.url)
-// get directory
-const __dirname = dirname(__filename)
+const server = app.listen(config.port, () => {
+  console.log(`Daymark API listening on port ${config.port}.`);
+});
 
-app.get('/api/health', (req, res)=>{
-    res.send({message:'habit is working'})
-})
+function shutdown() {
+  server.close((error) => {
+    db.close();
+    if (error) {
+      console.error("API shutdown failed:", error);
+      process.exitCode = 1;
+    }
+  });
+}
 
-app.listen(PORT, ()=>{
-    console.log(`Server has started on port:${PORT}`)
-})
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

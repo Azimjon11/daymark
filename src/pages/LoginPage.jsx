@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout.jsx';
-import { requestEmailCode } from '../services/mockAuthApi.js';
+import { requestEmailCode } from '../services/authApi.js';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -50,7 +50,7 @@ export default function LoginPage() {
         </form>
         <p className="auth-privacy">A simple, secure way to pick up where you left off.</p>
       </section>
-      <p className="auth-switch">Just exploring? <Link to="/dashboard">Go to the habit tracker</Link></p>
+      <p className="auth-switch">Your habits will be saved securely to your account.</p>
     </AuthLayout>
   );
 }

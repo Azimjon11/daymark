@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout.jsx';
-import { getPendingVerification, requestEmailCode, verifyEmailCode } from '../services/mockAuthApi.js';
+import { getPendingVerification, requestEmailCode, verifyEmailCode } from '../services/authApi.js';
 
 export default function VerifyPage() {
   const navigate = useNavigate();
-  const [pending, setPending] = useState(() => getPendingVerification());
+  const location = useLocation();
+  const [pending, setPending] = useState(() => location.state ?? getPendingVerification());
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export default function VerifyPage() {
     setError('');
     setBusy(true);
     try {
-      await verifyEmailCode(code);
+      await verifyEmailCode(pending.email, code);
       navigate('/dashboard', { replace: true });
     } catch (verificationError) {
       setError(verificationError.message || 'Could not verify that code. Please try again.');
@@ -56,14 +57,19 @@ export default function VerifyPage() {
   };
 
   if (!pending) return null;
+  const isConsoleDelivery = pending.deliveryMethod === 'console';
 
   return (
     <AuthLayout>
       <section className="auth-card verify-card" aria-labelledby="verify-title">
         <span className="auth-icon"><LockIcon /></span>
         <span className="eyebrow">ONE QUICK CHECK</span>
-        <h1 id="verify-title">Check your inbox.</h1>
-        <p className="auth-description">We sent a 6-digit sign-in code to <strong className="sent-email">{pending.email}</strong>.</p>
+        <h1 id="verify-title">{isConsoleDelivery ? 'Check the backend terminal.' : 'Check your inbox.'}</h1>
+        <p className="auth-description">
+          {isConsoleDelivery
+            ? 'Your 6-digit sign-in code is printed in the terminal running the backend.'
+            : <>We sent a 6-digit sign-in code to <strong className="sent-email">{pending.email}</strong>.</>}
+        </p>
         <form className="auth-form" onSubmit={submit}>
           <label className="form-label" htmlFor="verification-code">Your verification code</label>
           <input
@@ -84,15 +90,16 @@ export default function VerifyPage() {
             autoFocus
             required
           />
-          <span className="otp-hint" id="otp-hint">Enter the 6-digit code from your email. Codes expire after 10 minutes.</span>
-          <p className="demo-code-note">Mock email preview: your code is <strong>{pending.demoCode}</strong></p>
+          <span className="otp-hint" id="otp-hint">
+            Enter the 6-digit code {isConsoleDelivery ? 'from the backend terminal' : 'from your email'}. Codes expire after 10 minutes.
+          </span>
           {error && <p className="auth-message error-message" role="alert">{error}</p>}
           <button className="button button-primary auth-submit" type="submit" disabled={busy || code.length !== 6}>
             {busy ? 'Checking code…' : 'Verify and continue'} {!busy && <ArrowIcon />}
           </button>
         </form>
         <div className="resend-row">
-          <span>Didn’t get the email?</span>
+          <span>{isConsoleDelivery ? 'Need another code?' : 'Didn’t get the email?'}</span>
           <button type="button" className="text-button" onClick={resend} disabled={secondsLeft > 0 || busy}>
             {secondsLeft > 0 ? `Resend in ${formatCountdown(secondsLeft)}` : 'Resend code'}
           </button>

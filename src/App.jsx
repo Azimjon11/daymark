@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AddHabitModal from "./components/AddHabitModal.jsx";
 import DateHeader from "./components/DateHeader.jsx";
 import HabitCard from "./components/HabitCard.jsx";
@@ -8,10 +8,21 @@ import HabitRow from "./components/HabitRow.jsx";
 import useStoredHabits from "./hooks/useStoredHabits.js";
 import LoginPage from "./pages/LoginPage.jsx";
 import VerifyPage from "./pages/VerifyPage.jsx";
-import { createHabit, getHabitProgress, getWeekDays } from "./utils/habits.js";
+import { api } from "./services/api.js";
+import { getHabitProgress, getWeekDays } from "./utils/habits.js";
 
 function HabitsPage() {
-  const [habits, setHabits] = useStoredHabits();
+  const {
+    habits,
+    loading,
+    error,
+    reload,
+    reportError,
+    createHabit: addHabit,
+    updateHabit,
+    deleteHabit,
+    setHabitValue,
+  } = useStoredHabits();
   const [weekEnd, setWeekEnd] = useState(dayjs());
   const [filter, setFilter] = useState("all");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -38,35 +49,14 @@ function HabitsPage() {
   }).length;
 
   const changeValue = (habitId, date, value) => {
-    setHabits((current) =>
-      current.map((habit) =>
-        habit.id === habitId
-          ? { ...habit, values: { ...habit.values, [date]: value } }
-          : habit,
-      ),
-    );
+    void setHabitValue(habitId, date, value);
   };
 
-  const saveHabit = (form) => {
+  const saveHabit = async (form) => {
     if (editingHabit) {
-      setHabits((current) =>
-        current.map((habit) =>
-          habit.id === editingHabit.id
-            ? {
-                ...habit,
-                name: form.name.trim(),
-                type: form.type,
-                color: form.color,
-                values: habit.type === form.type ? habit.values : {},
-                ...(form.type === "boolean"
-                  ? { unit: undefined }
-                  : { unit: form.unit.trim() }),
-              }
-            : habit,
-        ),
-      );
+      if (!await updateHabit(editingHabit.id, form)) return;
     } else {
-      setHabits((current) => [...current, createHabit(form)]);
+      if (!await addHabit(form)) return;
     }
     closeModal();
   };
@@ -76,8 +66,6 @@ function HabitsPage() {
     setEditingHabit(null);
   };
 
-  const deleteHabit = (id) =>
-    setHabits((current) => current.filter((habit) => habit.id !== id));
   const openEdit = (habit) => {
     setEditingHabit(habit);
     setModalOpen(true);
@@ -100,9 +88,15 @@ function HabitsPage() {
     setChecked((isOpen) => !isOpen);
   }
   
-  function logout() {
-    localStorage.removeItem("token");
+  const navigate = useNavigate();
+  async function logout() {
     setChecked(false);
+    try {
+      await api.logout();
+      navigate("/login", { replace: true });
+    } catch (logoutError) {
+      reportError(logoutError.message || "Could not sign out.");
+    }
   }
   
   return (
@@ -135,7 +129,7 @@ function HabitsPage() {
               J
             </button>
             <div className={`avatar-divider${checked ? " clicked" : ""}`} role="menu">
-              <p onClick={logout}><Link to={"/verify"} role="menuitem">Log out</Link></p>
+              <button type="button" role="menuitem" onClick={logout}>Log out</button>
             </div>
           </div>
         </header>
@@ -170,6 +164,13 @@ function HabitsPage() {
         </section>
 
         <section className="tracker-panel" aria-label="Habit tracker">
+          {error && (
+            <div className="tracker-error" role="alert">
+              <span>{error}</span>
+              <button type="button" onClick={reload}>Reload</button>
+            </div>
+          )}
+          {loading && <p className="tracker-status" role="status">Loading your habits…</p>}
           <div className="tracker-toolbar">
             <div className="date-navigation">
               <button
@@ -273,11 +274,11 @@ function HabitsPage() {
                   >
                     <span className="popover-title">OPTIONS</span>
                     <div className="popover-option">
-                      <span>Local storage</span>
+                      <span>Account sync</span>
                       <span className="storage-status">On</span>
                     </div>
                     <p className="popover-note">
-                      Your habits are saved in this browser only.
+                      Your habits are saved to your account.
                     </p>
                   </div>
                 )}
@@ -330,7 +331,7 @@ function HabitsPage() {
               />
             ))}
           </div>
-          {visibleHabits.length === 0 && (
+          {!loading && !error && visibleHabits.length === 0 && (
             <div className="empty-state">
               <span className="empty-icon">
                 <SparkleIcon />
@@ -383,11 +384,52 @@ function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/verify" element={<VerifyPage />} />
-      <Route path="/dashboard" element={<HabitsPage />} />
+      <Route path="/dashboard" element={<ProtectedDashboard />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
+}
+
+function ProtectedDashboard() {
+  const [status, setStatus] = useState("checking");
+  const [error, setError] = useState("");
+
+  const checkSession = useCallback(async () => {
+    setStatus("checking");
+    setError("");
+    try {
+      await api.getSession();
+      setStatus("authenticated");
+    } catch (sessionError) {
+      if (sessionError.status === 401) {
+        setStatus("unauthenticated");
+      } else {
+        setError(sessionError.message || "Could not check your sign-in status.");
+        setStatus("error");
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkSession();
+  }, [checkSession]);
+
+  if (status === "checking") {
+    return <main className="app-shell"><p className="tracker-status" role="status">Checking your sign-in…</p></main>;
+  }
+  if (status === "unauthenticated") return <Navigate to="/login" replace />;
+  if (status === "error") {
+    return (
+      <main className="app-shell">
+        <div className="tracker-error" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={checkSession}>Try again</button>
+        </div>
+      </main>
+    );
+  }
+  return <HabitsPage />;
 }
 
 function BrandIcon() {

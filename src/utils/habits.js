@@ -14,14 +14,3 @@ export function getHabitProgress(habit, days) {
   }).length;
   return Math.round((completed / days.length) * 100);
 }
-
-export function createHabit({ name, type, unit, color }) {
-  return {
-    id: globalThis.crypto?.randomUUID?.() ?? `habit-${Date.now()}`,
-    name: name.trim(),
-    type,
-    ...(type !== 'boolean' ? { unit: unit.trim() } : {}),
-    color,
-    values: {},
-  };
-}
